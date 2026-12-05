@@ -1,0 +1,16 @@
+/node_modules/
+/.npm-cache/
+/dist/
+/native/bin/
+/native/obj/
+/native/publish/
+/.env*
+*.pem
+*.key
+*.pfx
+*.crx
+state.json
+state-*.json
+settings.json
+request-*.json
+native.lock

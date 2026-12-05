@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "OpenCode Gemini 余额同步",
+  "version": "1.0.0",
+  "description": "读取指定 Google 账单页面显示的日元余额，并保存到本机 OpenCode。",
+  "minimum_chrome_version": "120",
+  "permissions": ["nativeMessaging", "alarms"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "刷新 OpenCode Gemini 余额" },
+  "content_scripts": [
+    {
+      "matches": ["https://console.cloud.google.com/billing/AAAAAA-BBBBBB-CCCCCC/credits/all*"],
+      "js": ["read-balance.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://aistudio.google.com/billing*"],
+      "include_globs": ["https://aistudio.google.com/billing?*billing=AAAAAA-BBBBBB-CCCCCC*"],
+      "js": ["read-balance.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://payments.google.com/payments/u/0/embedded_landing_page*"],
+      "js": ["read-balance.js"],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ]
+}
