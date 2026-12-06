@@ -18,19 +18,23 @@ const state = (promo, {
   attempt: status === null ? null : { id: 'latest', status, at: ago(attemptAge), error: status === 'error' ? 'timeout' : null },
 }, now)
 
-function decide(current, threshold, alertedThreshold = null, lastRequest = null) {
-  return balanceMonitorDecision(current, threshold, alertedThreshold, lastRequest, now)
+function decide(current, thresholds, alertedThreshold = null, lastRequest = null) {
+  return balanceMonitorDecision(current, thresholds, alertedThreshold, lastRequest, now)
 }
 
 test('disabled monitoring clears the previous threshold latch', () => {
-  assert.deepEqual(decide(state(0), null, 100), { refresh: false, alert: null, nextAlertedThreshold: null })
+  assert.deepEqual(decide(state(0), null, 100), { refresh: false, alert: null, nextAlertedThreshold: null, stop: null })
+  assert.deepEqual(
+    decide(state(0), { alertThreshold: null, stopThreshold: null }, 100),
+    { refresh: false, alert: null, nextAlertedThreshold: null, stop: null },
+  )
 })
 
 test('exactly at the threshold alerts once on a recent verified snapshot regardless of Prepay', () => {
   const exhausted = state(100, { prepaid: -450 })
   const first = decide(exhausted, 100)
-  assert.deepEqual(first, { refresh: false, alert: exhausted.snapshot, nextAlertedThreshold: 100 })
-  assert.deepEqual(decide(exhausted, 100, first.nextAlertedThreshold), { refresh: false, alert: null, nextAlertedThreshold: 100 })
+  assert.deepEqual(first, { refresh: false, alert: exhausted.snapshot, nextAlertedThreshold: 100, stop: null })
+  assert.deepEqual(decide(exhausted, 100, first.nextAlertedThreshold), { refresh: false, alert: null, nextAlertedThreshold: 100, stop: null })
 })
 
 test('recent above-threshold verification rearms the same threshold, and changing threshold has its own latch', () => {
@@ -59,9 +63,31 @@ test('stale, offline, and failed verification never alert or clear the same-thre
 
 test('zero is a valid threshold and only zero is near it', () => {
   const zero = state(0, { snapshotAge: fiveMinutes })
-  assert.deepEqual(decide(zero, 0), { refresh: true, alert: zero.snapshot, nextAlertedThreshold: 0 })
+  assert.deepEqual(decide(zero, 0), { refresh: true, alert: zero.snapshot, nextAlertedThreshold: 0, stop: null })
   assert.equal(decide(zero, 0, 0).alert, null)
-  assert.deepEqual(decide(state(0.01, { snapshotAge: fiveMinutes }), 0), { refresh: false, alert: null, nextAlertedThreshold: null })
+  assert.deepEqual(decide(state(0.01, { snapshotAge: fiveMinutes }), 0), { refresh: false, alert: null, nextAlertedThreshold: null, stop: null })
+})
+
+test('auto-stop triggers strictly below stopThreshold on recent verified snapshots even when alerts are disabled', () => {
+  const below = state(99.99, { prepaid: 800 })
+  assert.deepEqual(decide(below, { alertThreshold: null, stopThreshold: 100 }, 300), {
+    refresh: false,
+    alert: null,
+    nextAlertedThreshold: null,
+    stop: { threshold: 100, snapshot: below.snapshot },
+  })
+  assert.equal(decide(state(100), { alertThreshold: 300, stopThreshold: 100 }).stop, null)
+  assert.equal(decide(state(50, { snapshotAge: fiveMinutes + 1 }), { alertThreshold: 300, stopThreshold: 100 }).stop, null)
+  assert.equal(decide(state(50, { heartbeatAge: 90_001 }), { alertThreshold: 300, stopThreshold: 100 }).stop, null)
+  assert.equal(decide(state(50, { status: 'error' }), { alertThreshold: 300, stopThreshold: 100 }).stop, null)
+})
+
+test('accelerated refresh uses the maximum of active alert and stop thresholds', () => {
+  const ready = { snapshotAge: fiveMinutes, attemptAge: fiveMinutes }
+  assert.equal(decide(state(200, ready), { alertThreshold: null, stopThreshold: 100 }).refresh, true)
+  assert.equal(decide(state(200.01, ready), { alertThreshold: null, stopThreshold: 100 }).refresh, false)
+  assert.equal(decide(state(550, ready), { alertThreshold: 300, stopThreshold: 100 }).refresh, true)
+  assert.equal(decide(state(601, ready), { alertThreshold: 300, stopThreshold: 100 }).refresh, false)
 })
 
 test('faster refresh waits five minutes from both the last snapshot and the last attempt, including a failure', () => {

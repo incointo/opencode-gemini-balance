@@ -1,6 +1,6 @@
 {
   "name": "gemini-balance-local",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "vite build",
-    "test": "node --test test/balance.test.mjs test/balance-monitor.test.mjs test/edge-sync.test.mjs edge/background.test.mjs edge/read-balance.test.mjs",
+    "test": "node --test test/balance.test.mjs test/balance-monitor.test.mjs test/edge-sync.test.mjs test/session-guard.test.mjs edge/background.test.mjs edge/read-balance.test.mjs",
     "test:native": "node --test test/native-host.test.mjs"
   },
   "devDependencies": {

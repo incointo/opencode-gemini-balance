@@ -106,7 +106,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'dist\gui-experimental.cjs') -Destination (Join-Path $openCode 'dist\gui-experimental.cjs') -Force
     Save-LocalJson (Join-Path $openCode 'package.json') @{
         name = 'gemini-balance-local'
-        version = '1.0.0'
+        version = '1.1.0'
         private = $true
         type = 'module'
         exports = @{ './gui-experimental' = './dist/gui-experimental.cjs' }

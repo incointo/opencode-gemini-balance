@@ -25,8 +25,14 @@ export const EdgeBalance = Ipc.define({
     }) },
     request: { output: Schema.String },
     monitor: {
-      input: Schema.NullOr(Schema.Number),
-      output: Schema.NullOr(Schema.Struct({ id: Schema.String, snapshot: Snapshot })),
+      input: Schema.Struct({
+        alertThreshold: Schema.NullOr(Schema.Number),
+        stopThreshold: Schema.NullOr(Schema.Number),
+      }),
+      output: Schema.Struct({
+        alert: Schema.NullOr(Schema.Struct({ id: Schema.String, snapshot: Snapshot })),
+        stop: Schema.NullOr(Schema.Struct({ threshold: Schema.Number, snapshot: Snapshot })),
+      }),
     },
     acknowledgeAlert: { input: Schema.String },
   },
